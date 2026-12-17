@@ -1,48 +1,80 @@
 ---
 name: duplicate-file-detective-lite
-description: 免费、只读地扫描本地文件夹，按文件内容 SHA-256 查找完全重复的文件并生成 CSV 清单。用于整理下载目录、查找重复照片/文档/安装包、磁盘清理前审计、批量去重前生成清单时；不用于自动删除、移动、覆盖或上传原文件。
+description: Read-only local duplicate file detection using size buckets and SHA-256, with CSV reports. Use when organizing Downloads, photos, documents, installers, or archives, or before disk cleanup and deduplication, especially when the user requires no uploads, deletion, moves, or changes to source files.
 ---
 
-# 重复文件侦探·体验版
+# Duplicate File Detective Lite
 
-## 能力
+A free, read-only workflow for finding byte-identical files in a user-specified local folder and producing evidence the user can review before cleanup.
 
-1. 递归扫描用户指定的文件夹，默认跳过隐藏文件、隐藏目录和符号链接。
-2. 先按文件大小分组，再以 SHA-256 校验内容，避免仅凭文件名误判。
-3. 生成 `duplicates.csv`，列出分组、内容摘要、文件大小、份数、理论重复占用和路径。
-4. 生成 `errors.csv`，列出无法读取或扫描期间发生变化的文件。
+## When to Use This Skill
 
-## 使用方法
+- Find duplicate photos, documents, installers, or backups with different filenames.
+- Audit a Downloads folder or archive before disk cleanup or deduplication.
+- Produce a CSV list of exact duplicates without uploading or changing files.
 
-确认目标文件夹和输出目录后运行：
+## What This Skill Does
+
+1. **Limits scope**: Scans only the selected folder and skips hidden paths and symlinks.
+2. **Verifies content**: Groups candidates by size and verifies exact matches with SHA-256.
+3. **Reports results**: Writes `duplicates.csv` with groups, hashes, sizes, paths, and estimated duplicate usage.
+4. **Discloses failures**: Writes `errors.csv` for unreadable files and files changed during scanning.
+5. **Preserves originals**: Never uploads, deletes, moves, renames, or modifies source files.
+
+## How to Use
+
+### Basic Usage
+
+> Check my Downloads folder for identical files, but do not delete anything.
+
+Run from this skill directory, replacing the paths with the user's selected folders:
 
 ```bash
 python3 scripts/find_duplicates_lite.py "<待扫描文件夹>" --output "<报告输出目录>"
 ```
 
-仅依赖 Python 3 标准库。扫描完成后，向用户报告重复组数、重复文件数、理论重复占用和异常数量，并提供 CSV 位置。
+### Advanced Usage
 
-## 示例
+Review the generated files instead of asking the agent to choose files for deletion:
 
-**用户**：“检查我的下载目录，看看有哪些内容完全相同的文件，但不要删除任何东西。”
+- `duplicates.csv`: Complete duplicate groups and file paths.
+- `errors.csv`: Files not fully inspected; disclose these limitations to the user.
+- Terminal JSON summary: Duplicate groups, duplicate files, estimated duplicate usage, and error count.
 
-**执行**：
+## Example
+
+**User**: "检查我的下载目录，看看有哪些内容完全相同的文件，但不要删除任何东西。"
+
+**Run**:
 
 ```bash
 python3 scripts/find_duplicates_lite.py "~/Downloads" --output "./duplicate-report"
 ```
 
-**输出**：
+**Output**:
 
-- `duplicates.csv`：完整重复分组清单；
-- `errors.csv`：未能完成检测的文件；
-- 终端摘要：重复组数、重复文件数和理论重复占用。
+```json
+{
+  "success": true,
+  "duplicate_groups": 3,
+  "duplicate_files": 7,
+  "potential_reclaimable_bytes": 13571,
+  "error_count": 0,
+  "read_only": true
+}
+```
 
-## 安全边界
+**Credit:** Original workflow and implementation by [@denverfu](https://github.com/denverfu), released under MIT.
 
-- 不上传、删除、移动、重命名或修改源文件。
-- 不扫描用户未指定的目录，不跟随符号链接。
-- “理论重复占用”只是每组保留一份后的估算，不表示已经释放空间。
-- 交付清单后停止；没有用户新的明确指令，不建议删除具体文件。
+## Tips
 
-完整版另提供 HTML 可视化报告、JSON 摘要、排除规则、隐藏文件和文件大小筛选，项目主页见：[duplicate-file-detective-lite](https://github.com/denverfu/duplicate-file-detective-lite)。
+- Treat “potential reclaimable bytes” as an estimate, not space already freed.
+- Stop after delivering the CSV and summary unless the user gives a new instruction.
+- Do not recommend a specific file for deletion based only on its name or path.
+- The full report edition adds HTML and JSON reports plus filtering options; see the [project page](https://github.com/denverfu/duplicate-file-detective-lite).
+
+## Common Use Cases
+
+- Organizing Downloads and desktop folders.
+- Auditing photo and document archives before backup.
+- Creating an evidence list before manual deduplication.
